@@ -26,8 +26,7 @@ jobs:
           MAX_LENGTH: "40" # how long the snake is at the end (it starts at 4)
         run: |
           python3 - <<'PY'
-          import os, re
-          from collections import deque
+          import heapq, os, re
 
           START = 4        # blocks at the beginning
           STEP_MS = 100    # time to move one square
@@ -39,21 +38,24 @@ jobs:
               return -1 <= c[0] <= COLS and -1 <= c[1] <= ROWS
 
 
-          def search(path, length, goals=None):
-              """Shortest safe routes from the head. The body is a wall until it moves away."""
+          def search(path, length, avoid=(), careful=False):
+              """Routes from the head. The body is a wall until it moves away.
+              avoid: squares not to enter, or with careful=True to enter as rarely as possible."""
               blocked = {c: length - i + 1 for i, c in enumerate(path[:-length - 2:-1])}
-              head = path[-1]
-              came, queue, found = {head: None}, deque([(head, 0)]), []
+              came, cost, queue, order = {}, {}, [(0, 0, 0, path[-1], None)], 0
               while queue:
-                  cell, dist = queue.popleft()
-                  if goals and cell in goals and dist:
-                      found.append((cell, dist))
+                  bad, dist, _, cell, parent = heapq.heappop(queue)
+                  if cell in came:
+                      continue
+                  came[cell], cost[cell] = parent, (bad, dist)
                   x, y = cell
                   for nxt in ((x + 1, y), (x, y + 1), (x, y - 1), (x - 1, y)):
                       if inside(nxt) and nxt not in came and dist + 1 > blocked.get(nxt, 0):
-                          came[nxt] = cell
-                          queue.append((nxt, dist + 1))
-              return came, found
+                          if nxt in avoid and not careful:
+                              continue
+                          order += 1
+                          heapq.heappush(queue, (bad + (nxt in avoid), dist + 1, order, nxt, cell))
+              return came, cost
 
 
           def route(came, cell):
@@ -65,39 +67,58 @@ jobs:
 
 
           def plan(food):
-              """Eat everything without ever touching the body. Returns path, meals, growth."""
+              """food: {square: level}. Eats low levels first, never touching the body."""
               path = [(x, 3) for x in range(-START - 2, 0)]
-              left, meals, grown, length = set(food), {}, [], START
+              left, meals, grown, length = dict(food), {}, [], START
               extra = min(MAX_LENGTH - START, len(food))
-              due = [(i + 1) * len(food) // extra for i in range(extra)] if extra else []
+              due = {(i + 1) * len(food) // extra for i in range(extra)} if extra else set()
 
+              def attempt(steps):
+                  """Go along steps up to the first meal, if there is a way out afterwards."""
+                  nonlocal path, length
+                  stop = next((i for i, c in enumerate(steps) if c in left), 0)
+                  trial = path + steps[:stop + 1]
+                  eats = trial[-1] in left
+                  longer = length + (eats and len(meals) + 1 in due)
+                  tail = trial[-longer - 1]
+                  if inside(tail) and tail not in search(trial, longer)[0]:
+                      return False
+                  path = trial
+                  if eats:
+                      del left[path[-1]]
+                      meals[path[-1]] = len(path) - 1
+                      if longer > length:
+                          grown.append(len(path) - 1)
+                      length = longer
+                  return True
+
+              waiting = 0
               while left:
                   if len(path) > 20000:
                       raise SystemExit("no route found")
-                  came, found = search(path, length, left)
-                  # prefer close food, and food further left so nothing is left behind
-                  for cell, dist in sorted(found, key=lambda f: (f[1] + f[0][0] * 0.6, f[0])):
-                      steps = route(came, cell)
-                      stop = next(i for i, c in enumerate(steps) if c in left)
-                      trial = path + steps[:stop + 1]
-                      longer = length + (len(meals) + 1 in due)
-                      tail = trial[-longer - 1]
-                      escape = search(trial, longer)[0]
-                      # only eat if there is still a way out afterwards
-                      if tail in escape or not inside(tail):
-                          path, length = trial, longer
-                          left.discard(path[-1])
-                          meals[path[-1]] = len(path) - 1
-                          if len(meals) in due:
-                              grown.append(len(path) - 1)
+                  low = min(left.values())
+                  higher = {c for c, k in left.items() if k > low}
+                  # first try clear paths; only then go through brighter squares
+                  for careful in (False, True):
+                      came, cost = search(path, length, higher, careful)
+                      goals = sorted((cost[c], c) for c in came if left.get(c) == low)
+                      if any(attempt(route(came, c)) for _, c in goals):
+                          waiting = 0
                           break
-                  else:  # nothing safe to eat: follow the tail and look again
+                  else:
+                      # nothing safe to eat: make one safe move and look again
                       came, _ = search(path, length)
+                      waiting += 1
                       tail = path[-length - 1]
-                      options = route(came, tail) if tail in came else route(came, list(came)[-1])
-                      if not options:
+                      moves = [route(came, tail)[:1]] if tail in came else []
+                      near = [[c] for c in came if came[c] == path[-1]]
+                      near.sort(key=lambda m: (left.get(m[0], 0), m[0] in path[-3 * length:]))
+                      if waiting > 2 * length:  # going round in circles: eat anything safe
+                          moves = [route(came, c) for c in came if c in left] + near + moves
+                      else:
+                          moves += near
+                      if not any(attempt(m) for m in moves if m):
                           raise SystemExit("no route found")
-                      path.append(options[0])
 
               # leave through the right side
               while True:
@@ -129,7 +150,7 @@ jobs:
               cells = {}
               for cls, x, y in re.findall(r'<rect class="c ?(c\w+)?" x="([\d.]+)" y="([\d.]+)"', svg):
                   cells[int(float(x)) // 16, int(float(y)) // 16] = colour.get(cls)
-              food = [c for c, k in cells.items() if k]
+              food = {c: int(k[1:]) for c, k in cells.items() if k}
               if not cells or (not food and colour):
                   raise SystemExit("snake picture format not recognised")
               path, meals, grown = plan(food)
@@ -171,6 +192,8 @@ jobs:
                   edge = 8 - size / 2
                   snake.append(f'<rect class="s" style="animation:{anim}" x="{edge:.1f}" y="{edge:.1f}" '
                                f'width="{size}" height="{size}" rx="{size * .31:.1f}"/>')
+              early = sum(any(meals[d] > meals[c] and food[d] < food[c] for d in food) for c in food)
+              print(f"{early} brighter squares eaten early to reach lower ones")
               print(f"{len(food)} contributions, {START} to {START + len(grown)} blocks, {total / 1000:.0f}s, never crosses itself")
               return ('<svg viewBox="-16 -32 880 192" width="880" height="192" xmlns="http://www.w3.org/2000/svg">'
                       f'<style>{"".join(css)}</style>{"".join(rects)}{"".join(bar)}{"".join(reversed(snake))}</svg>')
