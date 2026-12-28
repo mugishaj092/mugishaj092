@@ -21,6 +21,50 @@ jobs:
             dist/snake.svg
             dist/snake-dark.svg?palette=github-dark
 
+      - name: Make the snake grow as it eats
+        env:
+          MAX_LENGTH: "40" # how long the snake is at the end (it starts at 4)
+        run: |
+          python3 - <<'PY'
+          import os, re
+
+          START = 4       # blocks the original snake has
+          STEP_MS = 100   # time the snake takes to move one square
+          max_length = int(os.environ["MAX_LENGTH"])
+
+          for path in ("dist/snake.svg", "dist/snake-dark.svg"):
+              svg = open(path, encoding="utf-8").read()
+              total = re.search(r"\.s\{[^}]*?(\d+)ms", svg)
+              # the moments (in % of the animation) when each contribution is eaten
+              eaten = sorted(float(p) for p in re.findall(r"@keyframes c\w+\{([\d.]+)%", svg))
+              first_block = svg.find('<rect class="s s0"')
+              if not (total and eaten and first_block > 0 and "@keyframes s0{" in svg):
+                  print(f"::warning::{path}: format not recognised, keeping the normal snake")
+                  continue
+
+              total = int(total.group(1))
+              extra = min(max_length - START, len(eaten))
+              css, blocks = [], []
+              for i in range(extra):
+                  delay = (START + i) * STEP_MS
+                  # spread the growth evenly over everything the snake eats
+                  meal = eaten[(i + 1) * len(eaten) // extra - 1]
+                  show = min(max(meal, delay / total * 100 + 0.2), 98)
+                  css.append(
+                      f"@keyframes g{i}{{0%,{show:.2f}%{{opacity:0}}"
+                      f"{show + 0.1:.2f}%,98.5%{{opacity:1}}99.5%,100%{{opacity:0}}}}"
+                      f".g{i}{{animation:s0 {total}ms linear {delay}ms infinite,"
+                      f"g{i} {total}ms linear infinite}}"
+                  )
+                  blocks.append(f'<rect class="g g{i}" x="3" y="3" width="10" height="10" rx="3.3"/>')
+
+              style = ".g{fill:var(--cs);opacity:0}" + "".join(css)
+              svg = svg[:first_block] + "".join(reversed(blocks)) + svg[first_block:]
+              svg = svg.replace("</style>", style + "</style>", 1)
+              open(path, "w", encoding="utf-8").write(svg)
+              print(f"{path}: grows from {START} to {START + extra} blocks over {len(eaten)} contributions")
+          PY
+
       - name: Save it to the output branch
         uses: crazy-max/ghaction-github-pages@v4
         with:
