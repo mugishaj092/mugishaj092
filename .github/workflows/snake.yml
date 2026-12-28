@@ -21,48 +21,167 @@ jobs:
             dist/snake.svg?color_snake=#000000&color_dots=#ebedf0,#cfcfcf,#ababab,#878787,#636363
             dist/snake-dark.svg?color_snake=#ffffff&color_dots=#161b22,#33383f,#525860,#737981,#959ba3
 
-      - name: Make the snake grow as it eats
+      - name: Make the snake grow without crossing itself
         env:
           MAX_LENGTH: "40" # how long the snake is at the end (it starts at 4)
         run: |
           python3 - <<'PY'
           import os, re
+          from collections import deque
 
-          START = 4       # blocks the original snake has
-          STEP_MS = 100   # time the snake takes to move one square
-          max_length = int(os.environ["MAX_LENGTH"])
+          START = 4        # blocks at the beginning
+          STEP_MS = 100    # time to move one square
+          MAX_LENGTH = int(os.environ.get("MAX_LENGTH", "40"))
+          COLS, ROWS = 53, 7   # the graph; the snake may also use one square around it
 
-          for path in ("dist/snake.svg", "dist/snake-dark.svg"):
-              svg = open(path, encoding="utf-8").read()
-              total = re.search(r"\.s\{[^}]*?(\d+)ms", svg)
-              # the moments (in % of the animation) when each contribution is eaten
-              eaten = sorted(float(p) for p in re.findall(r"@keyframes c\w+\{([\d.]+)%", svg))
-              first_block = svg.find('<rect class="s s0"')
-              if not (total and eaten and first_block > 0 and "@keyframes s0{" in svg):
-                  print(f"::warning::{path}: format not recognised, keeping the normal snake")
-                  continue
 
-              total = int(total.group(1))
-              extra = min(max_length - START, len(eaten))
-              css, blocks = [], []
-              for i in range(extra):
-                  delay = (START + i) * STEP_MS
-                  # spread the growth evenly over everything the snake eats
-                  meal = eaten[(i + 1) * len(eaten) // extra - 1]
-                  show = min(max(meal, delay / total * 100 + 0.2), 98)
-                  css.append(
-                      f"@keyframes g{i}{{0%,{show:.2f}%{{opacity:0}}"
-                      f"{show + 0.1:.2f}%,98.5%{{opacity:1}}99.5%,100%{{opacity:0}}}}"
-                      f".g{i}{{animation:s0 {total}ms linear {delay}ms infinite,"
-                      f"g{i} {total}ms linear infinite}}"
-                  )
-                  blocks.append(f'<rect class="g g{i}" x="3" y="3" width="10" height="10" rx="3.3"/>')
+          def inside(c):
+              return -1 <= c[0] <= COLS and -1 <= c[1] <= ROWS
 
-              style = ".g{fill:var(--cs);opacity:0}" + "".join(css)
-              svg = svg[:first_block] + "".join(reversed(blocks)) + svg[first_block:]
-              svg = svg.replace("</style>", style + "</style>", 1)
-              open(path, "w", encoding="utf-8").write(svg)
-              print(f"{path}: grows from {START} to {START + extra} blocks over {len(eaten)} contributions")
+
+          def search(path, length, goals=None):
+              """Shortest safe routes from the head. The body is a wall until it moves away."""
+              blocked = {c: length - i + 1 for i, c in enumerate(path[:-length - 2:-1])}
+              head = path[-1]
+              came, queue, found = {head: None}, deque([(head, 0)]), []
+              while queue:
+                  cell, dist = queue.popleft()
+                  if goals and cell in goals and dist:
+                      found.append((cell, dist))
+                  x, y = cell
+                  for nxt in ((x + 1, y), (x, y + 1), (x, y - 1), (x - 1, y)):
+                      if inside(nxt) and nxt not in came and dist + 1 > blocked.get(nxt, 0):
+                          came[nxt] = cell
+                          queue.append((nxt, dist + 1))
+              return came, found
+
+
+          def route(came, cell):
+              out = []
+              while came[cell] is not None:
+                  out.append(cell)
+                  cell = came[cell]
+              return out[::-1]
+
+
+          def plan(food):
+              """Eat everything without ever touching the body. Returns path, meals, growth."""
+              path = [(x, 3) for x in range(-START - 2, 0)]
+              left, meals, grown, length = set(food), {}, [], START
+              extra = min(MAX_LENGTH - START, len(food))
+              due = [(i + 1) * len(food) // extra for i in range(extra)] if extra else []
+
+              while left:
+                  if len(path) > 20000:
+                      raise SystemExit("no route found")
+                  came, found = search(path, length, left)
+                  # prefer close food, and food further left so nothing is left behind
+                  for cell, dist in sorted(found, key=lambda f: (f[1] + f[0][0] * 0.6, f[0])):
+                      steps = route(came, cell)
+                      stop = next(i for i, c in enumerate(steps) if c in left)
+                      trial = path + steps[:stop + 1]
+                      longer = length + (len(meals) + 1 in due)
+                      tail = trial[-longer - 1]
+                      escape = search(trial, longer)[0]
+                      # only eat if there is still a way out afterwards
+                      if tail in escape or not inside(tail):
+                          path, length = trial, longer
+                          left.discard(path[-1])
+                          meals[path[-1]] = len(path) - 1
+                          if len(meals) in due:
+                              grown.append(len(path) - 1)
+                          break
+                  else:  # nothing safe to eat: follow the tail and look again
+                      came, _ = search(path, length)
+                      tail = path[-length - 1]
+                      options = route(came, tail) if tail in came else route(came, list(came)[-1])
+                      if not options:
+                          raise SystemExit("no route found")
+                      path.append(options[0])
+
+              # leave through the right side
+              while True:
+                  came, _ = search(path, length)
+                  doors = [c for c in came if c[0] == COLS]
+                  if doors:
+                      path += route(came, min(doors, key=lambda c: len(route(came, c))))
+                      break
+                  path.append(route(came, path[-length - 1])[0])
+              path += [(COLS + i, path[-1][1]) for i in range(1, length + 4)]
+
+              # final proof: at every step all body squares are different and connected
+              size = START
+              for t in range(START, len(path)):
+                  size = START + sum(g <= t for g in grown)
+                  body = path[t - size:t + 1]
+                  if t < size or len(set(body)) != len(body):
+                      raise SystemExit(f"the snake would touch itself at step {t}")
+                  if abs(path[t][0] - path[t - 1][0]) + abs(path[t][1] - path[t - 1][1]) != 1:
+                      raise SystemExit(f"the snake would jump at step {t}")
+              if set(meals) != set(food):
+                  raise SystemExit("some contributions were not eaten")
+              return path, meals, grown
+
+
+          def draw(svg):
+              root = re.search(r":root\{.*?\}", svg).group(0)
+              colour = dict(re.findall(r"\.c\.(c\w+)\{fill:var\(--(c\d)\)", svg))
+              cells = {}
+              for cls, x, y in re.findall(r'<rect class="c ?(c\w+)?" x="([\d.]+)" y="([\d.]+)"', svg):
+                  cells[int(float(x)) // 16, int(float(y)) // 16] = colour.get(cls)
+              food = [c for c, k in cells.items() if k]
+              if not cells or (not food and colour):
+                  raise SystemExit("snake picture format not recognised")
+              path, meals, grown = plan(food)
+              steps = len(path) - 1
+              total = steps * STEP_MS
+              pct = lambda t: f"{t / steps * 100:.3f}%"
+              css = [root,
+                     ".c{width:12px;height:12px;fill:var(--ce);stroke:var(--cb);stroke-width:1px}",
+                     f".c,.b,.s{{animation:none {total}ms linear infinite}}",
+                     ".s{fill:var(--cs);transform:translate(-160px,48px)}.b{opacity:0}"]
+              rects, bar = [], []
+              width = 848 / max(len(food), 1)
+              order = {c: i for i, c in enumerate(sorted(meals, key=meals.get))}
+              for (x, y), k in cells.items():
+                  name = ""
+                  if k:
+                      i, t = order[x, y], meals[x, y]
+                      name = f' e{i}" style="animation-name:e{i}'
+                      css.append(f"@keyframes e{i}{{0%,{pct(t - .1)}{{fill:var(--{k})}}{pct(t + .1)},100%{{fill:var(--ce)}}}}"
+                                 f"@keyframes b{i}{{0%,{pct(t - .1)}{{opacity:0}}{pct(t + .1)},100%{{opacity:1}}}}")
+                      bar.append(f'<rect class="b" style="animation-name:b{i};fill:var(--{k})" '
+                                 f'x="{i * width:.2f}" y="144" width="{width + .4:.2f}" height="12"/>')
+                  rects.append(f'<rect class="c{name}" x="{x * 16 + 2}" y="{y * 16 + 2}" rx="2"/>')
+              # the route, keeping only the corners
+              keys = []
+              for t, (x, y) in enumerate(path):
+                  if 0 < t < steps and path[t - 1][0] + path[t + 1][0] == 2 * x and path[t - 1][1] + path[t + 1][1] == 2 * y:
+                      continue
+                  keys.append(f"{pct(t)}{{transform:translate({x * 16}px,{y * 16}px)}}")
+              css.append("@keyframes m{" + "".join(keys) + "}")
+              snake = []
+              for i in range(START + len(grown)):
+                  size = (14.4, 12.6, 11.4)[i] if i < 3 else 10.6
+                  anim = f"m {total}ms linear {i * STEP_MS}ms infinite"
+                  if i >= START:
+                      t = grown[i - START]
+                      css.append(f"@keyframes g{i}{{0%,{pct(t)}{{opacity:0}}{pct(t + .5)},100%{{opacity:1}}}}")
+                      anim += f",g{i} {total}ms linear infinite"
+                  edge = 8 - size / 2
+                  snake.append(f'<rect class="s" style="animation:{anim}" x="{edge:.1f}" y="{edge:.1f}" '
+                               f'width="{size}" height="{size}" rx="{size * .31:.1f}"/>')
+              print(f"{len(food)} contributions, {START} to {START + len(grown)} blocks, {total / 1000:.0f}s, never crosses itself")
+              return ('<svg viewBox="-16 -32 880 192" width="880" height="192" xmlns="http://www.w3.org/2000/svg">'
+                      f'<style>{"".join(css)}</style>{"".join(rects)}{"".join(bar)}{"".join(reversed(snake))}</svg>')
+
+
+          if __name__ == "__main__":
+              for name in ("dist/snake.svg", "dist/snake-dark.svg"):
+                  with open(name, encoding="utf-8") as f:
+                      result = draw(f.read())
+                  with open(name, "w", encoding="utf-8") as f:
+                      f.write(result)
           PY
 
       - name: Save it to the output branch
