@@ -18,8 +18,8 @@ jobs:
         with:
           github_user_name: ${{ github.repository_owner }}
           outputs: |
-            dist/snake.svg
-            dist/snake-dark.svg?palette=github-dark
+            dist/snake.svg?color_snake=#000000&color_dots=#ebedf0,#cfcfcf,#ababab,#878787,#636363
+            dist/snake-dark.svg?color_snake=#ffffff&color_dots=#161b22,#33383f,#525860,#737981,#959ba3
 
       - name: Make the snake grow as it eats
         env:
