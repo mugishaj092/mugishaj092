@@ -1,36 +1,70 @@
-<h2 align="center">⚡ Stats ⚡</h2>
-<hr/>
 <div align="center">
-    <img width="420" src="https://github-readme-stats.vercel.app/api?username=mugishaj092&show_icons=true&locale=en&theme=react&rank_icon=github&border_radius=10">
-    <img width="370" src="https://github-readme-stats.vercel.app/api/top-langs?username=mugishaj092&show_icons=true&locale=en&layout=compact&theme=react&border_radius=10" alt="mugishaj092">
-    <img align="center" width="790" style="border-radius:10px;" src="https://github-readme-activity-graph.vercel.app/graph?username=mugishaj092&color=ffffff&line=6366f1&point=ffff&layout=compact&theme=react&custom_title=GitHub%20Commits%20Graph" alt="GitHub Commits Graph">
-    
-</div>
 
-<h3 align="center">I'm MUGISHA Joseph, a passionate software developer from Kigali, Rwanda</h3>
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0f172a,50:4338ca,100:6366f1&height=200&section=header&text=MUGISHA%20Joseph&fontSize=46&fontColor=ffffff&fontAlignY=36&desc=Full-Stack%20and%20Mobile%20Developer&descSize=18&descAlignY=57" width="100%" alt="MUGISHA Joseph, Full-Stack and Mobile Developer" />
+
+<a href="https://mugishajoseph.vercel.app">
+  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=500&size=20&duration=3000&pause=1000&color=6366F1&center=true&vCenter=true&width=620&height=40&lines=Web+apps+with+React+and+Next.js;Mobile+apps+with+React+Native+and+Flutter;APIs+with+Node.js+and+FastAPI;Chasing+bugs+and+dreams" alt="Web apps, mobile apps and APIs" />
+</a>
 
 <br/>
 
-<div align="center"> 
-  <a href="mailto:mugishajoseph092@gmail.com">
-    <img src="https://img.shields.io/badge/Gmail-333333?style=for-the-badge&logo=gmail&logoColor=red" />
-  </a>
-  <a href="https://linkedin.com/in/mugisha-joseph-23087a261" target="_blank">
-    <img src="https://img.shields.io/badge/LinkedIn-0077B5?style=for-the-badge&logo=linkedin&logoColor=white" />
-  </a>
-  <a href="https://mugishaj092.github.io/my-brand/" target="_blank">
-     <img src="https://img.shields.io/badge/Portfolio-FF5722?style=for-the-badge&logo=todoist&logoColor=white" />
-  </a>
+[![Portfolio](https://img.shields.io/badge/Portfolio-6366F1?style=for-the-badge&logo=vercel&logoColor=white)](https://mugishajoseph.vercel.app)
+[![Resume](https://img.shields.io/badge/Resume-334155?style=for-the-badge&logo=readdotcv&logoColor=white)](https://mugishajoseph.vercel.app/resume)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-0A66C2?style=for-the-badge)](https://linkedin.com/in/mugisha-joseph-23087a261)
+[![Email](https://img.shields.io/badge/Email-D14836?style=for-the-badge&logo=gmail&logoColor=white)](mailto:mugishajoseph092@gmail.com)
+
 </div>
 
-<hr/>
+## 👋 About me
 
-<h2 align="center">⚒️ Languages-Frameworks-Tools ⚒️</h2>
-<hr/>
+I'm a full-stack and mobile developer from **Kigali, Rwanda** 🇷🇼. I build products end to end, from the database and API to the screens people use.
+
+- 💼 Web Developer & Digital Media Officer at **Mashariki Life**
+- 🎓 Computer Engineering student at the **University of Rwanda**
+- 🏗️ Most interested in multi-tenant SaaS, hospitality systems and mobile apps
+- 🔌 Exploring IoT with Arduino
+- 🤝 Happy to collaborate on web and mobile projects
+
+## 🚀 Featured projects
+
+| Project | What it is | Link |
+| :-- | :-- | :-- |
+| **Paibill** | Hospitality management platform for stock, purchases and billing. I worked on it as a full-stack developer with Next.js, FastAPI and PostgreSQL. | Private code |
+| **SpareYacu** | Online store for auto parts and accessories | [Live site](https://spare-yacu.vercel.app) |
+| **Portfolio** | My personal website, built with Next.js, Prisma and PostgreSQL | [Live site](https://mugishajoseph.vercel.app) · [Code](https://github.com/mugishaj092/my-portfolio) |
+
+## 🛠️ Tech stack
+
+**Frontend & mobile** (plus React Native)
+
+<img src="https://skillicons.dev/icons?i=react,nextjs,ts,js,tailwind,redux,html,css,flutter,dart" alt="React, Next.js, TypeScript, JavaScript, Tailwind CSS, Redux, HTML, CSS, Flutter, Dart" />
+
+**Backend & databases**
+
+<img src="https://skillicons.dev/icons?i=nodejs,express,fastapi,python,django,graphql,apollo,postgres,mysql,mongodb,prisma,sequelize&perline=12" alt="Node.js, Express, FastAPI, Python, Django, GraphQL, Apollo, PostgreSQL, MySQL, MongoDB, Prisma, Sequelize" />
+
+**Tools & other languages**
+
+<img src="https://skillicons.dev/icons?i=git,github,docker,postman,jest,figma,arduino,java,c,cpp" alt="Git, GitHub, Docker, Postman, Jest, Figma, Arduino, Java, C, C++" />
+
+## 📊 GitHub activity
+
 <div align="center">
-    <img src="https://skillicons.dev/icons?i=react,html,css,figma,tailwind,git,apollo,c,cpp,redux,sequeliz" />
-    <br/>
-    <img src="https://skillicons.dev/icons?i=nodejs,javascript,typescript,express,mongodb,java,nextjs,mysql,postman,jest,graphql,django,python,prismae" />
-</div>
 
-<hr/>
+<img src="https://github-profile-summary-cards.vercel.app/api/cards/profile-details?username=mugishaj092&theme=tokyonight" width="98%" alt="GitHub contribution summary" />
+
+<img src="https://github-profile-summary-cards.vercel.app/api/cards/stats?username=mugishaj092&theme=tokyonight" width="48%" alt="GitHub stats" />
+<img src="https://github-profile-summary-cards.vercel.app/api/cards/most-commit-language?username=mugishaj092&theme=tokyonight" width="48%" alt="Top languages by commit" />
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/mugishaj092/mugishaj092/output/snake-dark.svg" />
+  <img src="https://raw.githubusercontent.com/mugishaj092/mugishaj092/output/snake.svg" width="98%" alt="Snake eating my GitHub contributions" />
+</picture>
+
+<br/><br/>
+
+**Have an idea or a project in mind?** [Book a call](https://mugishajoseph.vercel.app/contact) or [send me an email](mailto:mugishajoseph092@gmail.com).
+
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:6366f1,50:4338ca,100:0f172a&height=100&section=footer" width="100%" alt="" />
+
+</div>
