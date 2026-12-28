@@ -24,14 +24,7 @@
 
 ## About me
 
-I'm a full-stack and mobile developer. I build products end to end, from the database and API to the screens people use.
-
-- Web Developer & Digital Media Officer at **Mashariki Life**
-- Computer Engineering student at the **University of Rwanda**
-- Most interested in multi-tenant SaaS, hospitality systems and mobile apps
-- Exploring IoT with Arduino
-- Happy to collaborate on web and mobile projects
-
+Full-Stack and Mobile Developer with 3+ years of experience taking web and mobile applications from first requirements to production. Strong in TypeScript, React, Next.js and React Native on the front end, and Node.js, FastAPI and PostgreSQL on the back end. I have led a team of seven developers, and I enjoy learning new tools, most recently IoT with Arduino.
 ---
 
 ## Featured projects
