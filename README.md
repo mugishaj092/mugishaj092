@@ -24,7 +24,10 @@
 
 ## About me
 
-Full-Stack and Mobile Developer with 3+ years of experience taking web and mobile applications from first requirements to production. Strong in TypeScript, React, Next.js and React Native on the front end, and Node.js, FastAPI and PostgreSQL on the back end. I have led a team of seven developers, and I enjoy learning new tools, most recently IoT with Arduino.
+<p style="font-size: 14px; font-weight: 400; line-height: 1.6; color: #8b8b8b;">
+  Full-Stack and Mobile Developer with 3+ years of experience taking web and mobile applications from first requirements to production. Strong in TypeScript, React, Next.js and React Native on the front end, and Node.js, FastAPI and PostgreSQL on the back end. I have led a team of seven developers, and I enjoy learning new tools, most recently IoT with Arduino.
+</p>
+
 ---
 
 ## Featured projects
